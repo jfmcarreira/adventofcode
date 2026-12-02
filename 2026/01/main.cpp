@@ -50,7 +50,7 @@ constexpr auto solve(std::string_view input) noexcept -> std::int64_t
         ++histogram.back().count;
     }
 
-    std::ranges::sort(histogram, std::greater<>{}, &HistogramElement::count);
+    std::ranges::sort(histogram, std::less<>{}, &HistogramElement::count);
     print_elements(histogram, [](const auto& elem) { return std::format("{}: {}", elem.number, elem.count); });
 
     return std::ranges::fold_left(
@@ -59,6 +59,6 @@ constexpr auto solve(std::string_view input) noexcept -> std::int64_t
 
 int main(int argc, char* argv[])
 {
-    static_assert(solve(kExampleInput) == 186276);
+    static_assert(solve(kExampleInput) == 193050);
     run_solution(argc, argv, kExampleInput, solve);
 }
