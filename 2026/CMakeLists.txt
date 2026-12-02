@@ -17,3 +17,4 @@ add_executable(${TARGET_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/${TARGET_NAME}/main.c
 endfunction()
 
 add_puzzle(01)
+add_puzzle(02)
