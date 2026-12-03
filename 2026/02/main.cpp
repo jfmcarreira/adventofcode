@@ -1,11 +1,7 @@
 #include <algorithm>
-#include <functional>
-#include <ranges>
-#include <vector>
+#include <string>
 
 #include "../common.hpp"
-
-constexpr std::string_view kExampleInput{"roygbv"};
 
 constexpr std::array kPath{
     'r',
@@ -16,10 +12,26 @@ constexpr std::array kPath{
     'v',
 };
 
+constexpr std::array kOptPath{
+    'r',
+    'v',
+    'b',
+    'g',
+    'y',
+    'o',
+};
+
 constexpr auto solve(std::string_view input) noexcept -> std::int64_t
 {
+    std::string mutable_input{input};
+    std::ranges::sort(mutable_input, [&](auto lhs, auto rhs) {
+        return std::distance(std::ranges::find(kOptPath, lhs), std::ranges::find(kOptPath, rhs)) > 0;
+    });
+
+    print_elements(mutable_input);
+
     std::int64_t result{0};
-    for (auto letter : input) {
+    for (auto letter : mutable_input) {
         while (true) {
             ++result;
             if (letter == kPath[result % kPath.size()]) break;
@@ -30,9 +42,9 @@ constexpr auto solve(std::string_view input) noexcept -> std::int64_t
 
 int main(int argc, char* argv[])
 {
-    static_assert(solve("roygbv") == 11);
-    static_assert(solve("vbgyor") == 30);
-    static_assert(solve("vvvvvv") == 35);
-    static_assert(solve(kExampleInput) == 11);
-    run_solution(argc, argv, kExampleInput, solve);
+    static_assert(solve("rybryb") == 32);
+    static_assert(solve("vrvbvg") == 33);
+    static_assert(solve("groovyyoyo") == 55);
+    static_assert(solve("roygbvroygbvroygbv") == 103);
+    run_solution(argc, argv, "rybryb", solve);
 }
