@@ -34,24 +34,27 @@ constexpr auto solve_barcode(std::string_view input) noexcept -> std::int64_t
 
 constexpr auto solve(std::string_view input) noexcept -> std::int64_t
 {
-    auto barcodes = lines_to_rows(input);
-    auto instruction_size = std::views::transform(barcodes, [](const auto& elem) {
-        auto space_pos = elem.find_first_of(' ');
-        return solve_barcode(elem.substr(0, space_pos));
-    });
-    print_elements(instruction_size);
-
-    return std::ranges::fold_left(
-        instruction_size, 0, [](const auto& result, const auto& elem) { return result + elem; });
+    std::string single_barcode{input};
+    single_barcode.erase(std::remove(single_barcode.begin(), single_barcode.end(), '\n'), single_barcode.end());
+    single_barcode.erase(std::remove(single_barcode.begin(), single_barcode.end(), ' '), single_barcode.end());
+    return solve_barcode(single_barcode);
 }
 
 constexpr std::string_view kExample{
-    "rgbrgbrgbr\n"
-    "?rv\n"
-    "o??v???y\n"
-    "??bg?v??\n"
-    "??b?????\n"
-    "???\n"};
+    "rro??\n"
+    "?g\n"
+    "?g???\n"
+    "??r?????\n"
+    "??g?\n"
+    "??\n"
+    "yy?v?o\n"
+    "???v\n"
+    "b?g??\n"
+    "?y??v?or\n"
+    "????r?o\n"
+    "??\n"
+    "?????\n"
+    "?r??v?r\n"};
 static_assert(solve(kExample) == 16);
 
 int main(int argc, char* argv[])
