@@ -1,6 +1,7 @@
 #ifndef _COMMON_HPP_
 #define _COMMON_HPP_
 
+#include <algorithm>
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -16,6 +17,25 @@ constexpr auto from_chars(std::string_view input) noexcept -> std::int64_t
     return value;
 }
 
+constexpr auto to_chars(std::int64_t number, int base = 10) -> std::string
+{
+    std::array<char, std::numeric_limits<std::int64_t>::digits + 2> buffer{};
+    auto [p, ec] = std::to_chars(buffer.begin(), buffer.end(), number, base);
+    return std::string{buffer.data(), p};
+}
+
+constexpr auto is_digit(char c) noexcept -> bool
+{
+    return c >= '0' && c <= '9';
+}
+
+template<typename T>
+constexpr auto remove_duplicates(std::vector<T>& list) noexcept
+{
+    std::ranges::sort(list, std::less<>{});
+    list.erase(std::unique(list.begin(), list.end()), list.end());
+}
+
 template<typename F>
 auto parse_file(const std::filesystem::path& file_name, F&& parsing) noexcept
 {
@@ -27,14 +47,22 @@ auto parse_file(const std::filesystem::path& file_name, F&& parsing) noexcept
 }
 
 template<typename F>
-constexpr auto parse_input(std::string_view input, F&& parsing) noexcept
+constexpr auto parse_input(std::string_view input, char delimiter, F&& parsing) noexcept
 {
     while (!input.empty()) {
-        auto line_break_pos = input.find('\n');
-        parsing(input.substr(0, line_break_pos));
-        if (line_break_pos == std::string_view::npos) break;
+        auto line_break_pos = input.find(delimiter);
+        if (line_break_pos > 0) {
+            parsing(input.substr(0, line_break_pos));
+            if (line_break_pos == std::string_view::npos) break;
+        }
         input = input.substr(line_break_pos + 1);
     }
+}
+
+template<typename F>
+constexpr auto parse_input(std::string_view input, F&& parsing) noexcept
+{
+    parse_input(input, '\n', std::forward(parsing));
 }
 
 template<typename T, typename F = std::identity>
