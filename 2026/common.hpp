@@ -8,6 +8,7 @@
 #include <iostream>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 constexpr auto from_chars(std::string_view input) noexcept -> std::int64_t
@@ -62,7 +63,7 @@ constexpr auto parse_input(std::string_view input, char delimiter, F&& parsing) 
 template<typename F>
 constexpr auto parse_input(std::string_view input, F&& parsing) noexcept
 {
-    parse_input(input, '\n', std::forward(parsing));
+    parse_input(input, '\n', std::forward<F>(parsing));
 }
 
 template<typename T, typename F = std::identity>
