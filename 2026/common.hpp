@@ -97,7 +97,7 @@ constexpr auto run_solution(int argc, char* argv[], std::string_view example_inp
         return 1;
     }
     std::string filename{argv[1]};
-    if (filename == "inline_example") {
+    if (filename == "inline_example" || filename == "inline") {
         auto result = solve(example_input);
         std::cout << result << std::endl;
         return 0;

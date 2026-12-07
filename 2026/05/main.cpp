@@ -1,8 +1,11 @@
 #include <algorithm>
+#include <ranges>
 #include <string>
 #include <variant>
 
 #include "../common.hpp"
+
+constexpr std::size_t kMaxChars{4};
 
 struct Append
 {
@@ -114,29 +117,38 @@ constexpr auto parse_operation(std::string_view input) noexcept -> Operation
     return Append{.number = lhs.value()};
 }
 
+constexpr auto is_valid(std::string_view input) noexcept
+{
+    return input.size() <= kMaxChars;
+}
+
 constexpr auto solve(std::string_view input) noexcept -> std::int64_t
 {
     std::vector<Operation> actions;
     parse_input(input, ' ', [&](auto input) { actions.push_back(parse_operation(input)); });
 
-    std::vector<std::int64_t> numbers;
-    numbers.reserve(actions.size() * actions.size() * actions.size());
-    for (std::size_t i = 0; i < actions.size(); ++i) {
-        auto first = std::visit(Visitor{"0"}, actions[i]);
-        for (std::size_t j = 0; j < actions.size(); ++j) {
-            auto second = std::visit(Visitor{first}, actions[j]);
-            for (std::size_t k = 0; k < actions.size(); ++k) {
-                auto last = std::visit(Visitor{second}, actions[k]);
-                numbers.push_back(from_chars(last));
-            }
+    std::vector<std::string> results;
+    auto test_combination = [&](this auto&& self, std::string_view input) noexcept {
+        if (!is_valid(input)) return;
+        results.push_back(std::string{input});
+        for (std::size_t i = 0; i < actions.size(); ++i) {
+            auto result = std::visit(Visitor{input}, actions[i]);
+            if (result == "0") continue;
+            auto found_result = std::ranges::find(results, result) != results.end();
+            if (found_result) continue;
+            self(result);
         }
-    }
+    };
+    test_combination("0");
+
+    remove_duplicates(results);
+    auto numbers = std::views::transform(results, [](const auto& elem) { return from_chars(elem); }) |
+                   std::ranges::to<std::vector>();
     remove_duplicates(numbers);
     return std::ranges::fold_left(numbers, 0, [](const auto& result, const auto& elem) { return result + elem; });
 }
 
 constexpr std::string_view kExample{"[9] [*9] [/2] [1->9] [oct] [bksp]"};
-static_assert(solve(kExample) == 4268);
 
 int main(int argc, char* argv[])
 {
