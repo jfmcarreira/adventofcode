@@ -99,8 +99,7 @@ constexpr auto run_solution(int argc, char* argv[], std::string_view example_inp
     }
     std::string filename{argv[1]};
     if (filename == "inline_example" || filename == "inline") {
-        auto result = solve(example_input);
-        std::cout << result << std::endl;
+        std::print("{}\n", solve(example_input));
         return 0;
     }
     std::error_code ec;
@@ -109,8 +108,7 @@ constexpr auto run_solution(int argc, char* argv[], std::string_view example_inp
     }
     std::ifstream file(argv[1]);
     std::string str((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    auto result = solve(str);
-    std::cout << result << std::endl;
+    std::print("{}\n", solve(str));
     return 0;
 }
 
