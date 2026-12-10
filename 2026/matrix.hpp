@@ -1,6 +1,7 @@
 #ifndef _MATRIX_HPP_
 #define _MATRIX_HPP_
 
+#include <cassert>
 #include <span>
 #include <vector>
 
@@ -13,6 +14,11 @@ public:
     constexpr Matrix(std::size_t rows, std::size_t cols, T value) noexcept :
         rows{rows}, cols{cols}, data_(rows * cols, value)
     {}
+    constexpr ~Matrix() noexcept = default;
+    constexpr Matrix(const Matrix&) = default;
+    constexpr Matrix(Matrix&&) noexcept = default;
+    constexpr auto operator=(const Matrix&) -> Matrix& = default;
+    constexpr auto operator=(Matrix&&) noexcept -> Matrix& = default;
 
     constexpr auto operator()(std::size_t r, std::size_t c) noexcept -> T& { return data_[r * cols + c]; }
     constexpr auto operator[](std::size_t r, std::size_t c) noexcept -> T& { return data_[r * cols + c]; }
@@ -44,12 +50,14 @@ public:
         ++rows;
     }
 
-    [[nodiscard]] auto begin() noexcept { return data_.begin(); }
-    [[nodiscard]] auto begin() const noexcept { return data_.begin(); }
-    [[nodiscard]] auto end() noexcept { return data_.end(); }
-    [[nodiscard]] auto end() const noexcept { return data_.end(); }
-    [[nodiscard]] auto cbegin() const noexcept { return data_.cbegin(); }
-    [[nodiscard]] auto cend() const noexcept { return data_.cend(); }
+    constexpr auto count() const noexcept { return data_.size(); }
+
+    [[nodiscard]] constexpr auto begin() noexcept { return data_.begin(); }
+    [[nodiscard]] constexpr auto begin() const noexcept { return data_.begin(); }
+    [[nodiscard]] constexpr auto end() noexcept { return data_.end(); }
+    [[nodiscard]] constexpr auto end() const noexcept { return data_.end(); }
+    [[nodiscard]] constexpr auto cbegin() const noexcept { return data_.cbegin(); }
+    [[nodiscard]] constexpr auto cend() const noexcept { return data_.cend(); }
 
 public:
     std::size_t rows{0};
