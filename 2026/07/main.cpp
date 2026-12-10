@@ -11,6 +11,7 @@
 #include <variant>
 
 #include "../common.hpp"
+#include "../matrix.hpp"
 
 using NodeId = std::string;
 
@@ -127,39 +128,6 @@ constexpr auto parse_line(std::string_view input) noexcept -> Node
     assert(false);
     return {};
 }
-
-template<typename T>
-class Matrix
-{
-public:
-    Matrix() = default;
-    Matrix(std::size_t rows, std::size_t cols) noexcept : rows{rows}, cols{cols}, data_(rows * cols) {}
-    Matrix(std::size_t rows, std::size_t cols, T value) noexcept : rows{rows}, cols{cols}, data_(rows * cols, value) {}
-
-    auto operator()(std::size_t r, std::size_t c) noexcept -> T& { return data_[r * cols + c]; }
-    auto operator[](std::size_t r, std::size_t c) noexcept -> T& { return data_[r * cols + c]; }
-
-    auto operator[](std::size_t r) noexcept { return std::span{data_}.subspan(r * cols, cols); }
-    auto operator[](std::size_t r) const noexcept { return std::span<const T>{data_}.subspan(r * cols, cols); }
-
-    auto operator()(std::size_t r, std::size_t c) const noexcept -> const T& { return data_[r * cols + c]; }
-    auto operator[](std::size_t r, std::size_t c) const noexcept -> const T& { return data_[r * cols + c]; }
-
-    void swapRows(std::size_t lhs, std::size_t rhs)
-    {
-        if (lhs == rhs) return;
-        for (std::size_t c = 0; c < cols; ++c) {
-            std::swap(operator()(lhs, c), operator()(rhs, c));
-        }
-    }
-
-public:
-    std::size_t rows{0};
-    std::size_t cols{0};
-
-private:
-    std::vector<T> data_;
-};
 
 template<typename T>
 void print(Matrix<T> matrix) noexcept

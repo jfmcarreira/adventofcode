@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_COMPILER /opt/homebrew/Cellar/llvm/23.1.6/bin/clang)
 set(CMAKE_CXX_COMPILER /opt/homebrew/Cellar/llvm/23.1.6/bin/clang++)
 
+add_compile_options(-fconstexpr-steps=0)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++2c -Wall -Wextra")
 
@@ -24,3 +25,4 @@ add_puzzle(05)
 add_puzzle(06)
 add_puzzle(07)
 add_puzzle(08)
+add_puzzle(09)

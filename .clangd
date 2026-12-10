@@ -1,3 +1,5 @@
 CompileFlags:
-    Add: [-std=c++23]
-    CompilationDatabase: build/
+  Add:
+    - -std=c++26
+    - -fconstexpr-steps=100000000
+  CompilationDatabase: build/

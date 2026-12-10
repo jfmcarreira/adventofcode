@@ -97,19 +97,28 @@ constexpr auto run_solution(int argc, char* argv[], std::string_view example_inp
         std::cout << "Missing input!" << std::endl;
         return 1;
     }
+
+    auto run = [&](auto&& input) { std::print("{}\n", solve(input)); };
+
     std::string filename{argv[1]};
     if (filename == "inline_example" || filename == "inline") {
-        std::print("{}\n", solve(example_input));
+        run(example_input);
         return 0;
     }
     std::error_code ec;
-    if (!std::filesystem::exists(filename, ec)) {
-        return 1;
-    }
+    if (!std::filesystem::exists(filename, ec)) return 1;
     std::ifstream file(argv[1]);
-    std::string str((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    std::print("{}\n", solve(str));
+    run(std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>()));
     return 0;
+}
+
+template<typename F1, typename F2>
+constexpr auto
+run_solution(int argc, char* argv[], std::string_view example_input, F1&& solve_part1, F2&& solve_part2) noexcept
+{
+    return run_solution(argc, argv, example_input, [&](auto input) {
+        return std::format("Part1: {}\nPart2: {}\n", solve_part1(input), solve_part2(input));
+    });
 }
 
 #endif
