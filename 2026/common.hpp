@@ -52,10 +52,8 @@ constexpr auto parse_input(std::string_view input, char delimiter, F&& parsing) 
 {
     while (!input.empty()) {
         auto line_break_pos = input.find(delimiter);
-        if (line_break_pos > 0) {
-            parsing(input.substr(0, line_break_pos));
-            if (line_break_pos == std::string_view::npos) break;
-        }
+        parsing(input.substr(0, line_break_pos));
+        if (line_break_pos == std::string_view::npos) break;
         input = input.substr(line_break_pos + 1);
     }
 }
