@@ -17,26 +17,6 @@ using NodeId = std::string;
 
 const std::string kShovel{"Shovel"};
 
-struct Point
-{
-    std::int64_t x{0};
-    std::int64_t y{0};
-
-    constexpr auto operator<=>(const Point& other) const noexcept = default;
-    constexpr auto operator/(std::int64_t value) const noexcept { return Point{.x = x / value, .y = y / value}; }
-    constexpr auto operator*(std::int64_t value) const noexcept { return Point{.x = x * value, .y = y * value}; }
-};
-
-constexpr auto operator+(const Point& lhs, const Point& rhs) noexcept
-{
-    return Point{rhs.x + lhs.x, rhs.y + lhs.y};
-};
-
-constexpr auto operator-(const Point& lhs, const Point& rhs) noexcept
-{
-    return Point{lhs.x - rhs.x, lhs.y - rhs.y};
-};
-
 struct PointDelta
 {
     Point delta;
