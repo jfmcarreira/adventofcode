@@ -10,6 +10,7 @@
                 "input",
             ],
             "cwd": "${command:cmake.launchTargetDirectory}",
+            "preLaunchTask": "CMake: Build Puzzle"
         },
         {
             "name": "Run Puzzle with inline input",
@@ -20,6 +21,7 @@
                 "inline_example",
             ],
             "cwd": "${command:cmake.launchTargetDirectory}",
+            "preLaunchTask": "CMake: Build Puzzle"
         },
         {
             "name": "Run Puzzle with main input",
@@ -30,6 +32,7 @@
                 "test_input",
             ],
             "cwd": "${command:cmake.launchTargetDirectory}",
+            "preLaunchTask": "CMake: Build Puzzle"
         }
     ]
 }

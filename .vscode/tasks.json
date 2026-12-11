@@ -2,16 +2,17 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
+			"label": "CMake: Build Puzzle",
 			"type": "cmake",
-			"label": "CMake: build",
 			"command": "build",
 			"targets": [
-				"${command:cmake.buildTargetName}"
+				"${command:cmake.launchTargetName}"
 			],
 			"group": {
 				"kind": "build",
 				"isDefault": true
 			},
-		},
+			"problemMatcher": []
+		}
 	]
 }
