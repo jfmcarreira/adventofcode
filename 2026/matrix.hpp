@@ -51,6 +51,14 @@ public:
     }
 
     constexpr auto count() const noexcept { return data_.size(); }
+    constexpr auto srows() const noexcept { return static_cast<std::int64_t>(rows); }
+    constexpr auto scols() const noexcept { return static_cast<std::int64_t>(cols); }
+    constexpr void clear() noexcept
+    {
+        cols = 0;
+        rows = 0;
+        data_.clear();
+    }
 
     [[nodiscard]] constexpr auto begin() noexcept { return data_.begin(); }
     [[nodiscard]] constexpr auto begin() const noexcept { return data_.begin(); }
