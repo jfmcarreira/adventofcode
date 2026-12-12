@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <array>
 #include <functional>
-#include <limits>
 #include <map>
 #include <ranges>
 #include <string_view>
@@ -12,6 +11,7 @@
 
 constexpr char kRobot{'@'};
 constexpr char kWall{'#'};
+constexpr char kPath{'.'};
 constexpr char kShelter{'S'};
 
 using MapElem = char;
@@ -37,34 +37,41 @@ constexpr auto parse_input(std::string_view input) noexcept
     return maps;
 }
 
-template<typename Node, typename Neighbours, typename Predicate>
-constexpr auto breadth_first_search(Node start, Neighbours&& retrieve_neighbours, Predicate&& stop_condition)
-    -> std::optional<std::size_t>
-{
-    constexpr_queue<Node> pending_nodes;
-    std::map<Node, std::size_t> visited_distance;
-    pending_nodes.push(start);
-    visited_distance[start] = 0;
-    while (!pending_nodes.empty()) {
-        auto current = pending_nodes.front();
-        pending_nodes.pop();
-        auto distance = visited_distance[current];
-        if (stop_condition(current)) return distance;
-        for (const auto& next : retrieve_neighbours(current)) {
-            if (visited_distance.contains(next)) continue;
-            visited_distance[next] = distance + 1;
-            pending_nodes.push(next);
-        }
-    }
-    return std::nullopt;
-}
-
 constexpr auto is_point_inside(const Map& map, const Point& point) noexcept
 {
     return point.x >= 0 && point.y >= 0 && point.x < map.scols() && point.y < map.srows();
 }
 
-constexpr auto solve_map_part1(const Map& map) noexcept
+constexpr auto find_maps_width(const Map& map)
+{
+    for (std::size_t x = 1; x < map.cols; ++x) {
+        bool found_split{true};
+        for (std::size_t y = 0; y < map.rows; ++y) {
+            if (map[y, x] == kWall) continue;
+            found_split = false;
+            break;
+        }
+        if (found_split) return x - 1;
+    }
+    throw std::logic_error("could not found map width");
+}
+
+constexpr auto split_maps(const Map& map) noexcept
+{
+    auto width = find_maps_width(map);
+    auto map_count = (map.cols - 1) / (width + 1);
+    std::vector<Map> maps(map_count, Map{map.rows - 2, width});
+    for (std::size_t m = 0; m < map_count; ++m) {
+        for (std::int64_t x = 0; x < width; ++x) {
+            for (std::int64_t y = 0; y < map.srows() - 2; ++y) {
+                maps[m][y, x] = map[y + 1, x + m * width + m + 1];
+            }
+        }
+    }
+    return maps;
+}
+
+constexpr auto solve_map_path(const Map& map) noexcept -> std::int64_t
 {
     constexpr std::array kDirections{
         Point{0, -1},
@@ -72,27 +79,55 @@ constexpr auto solve_map_part1(const Map& map) noexcept
         Point{-1, 0},
         Point{1, 0},
     };
+
     auto get_neighbours = [&](const auto& current) {
         return kDirections | std::views::transform([current](auto direction) { return current + direction; }) |
                std::views::filter([&](const auto& point) { return is_point_inside(map, point); }) |
                std::views::filter([&](const auto& point) { return map[point.y, point.x] != kWall; });
     };
-    auto is_target = [&](const auto& point) { return map[point.y, point.x] == kShelter; };
 
-    std::size_t distance{0};
-    for (std::int64_t y = 0; y < map.srows(); ++y) {
-        for (std::int64_t x = 0; x < map.scols(); ++x) {
-            if (map[y, x] != kRobot) continue;
-            distance += breadth_first_search(Point{.x = x, .y = y}, get_neighbours, is_target).value_or(0);
+    auto target = [&]() -> Point {
+        for (std::int64_t y = 0; y < map.srows(); ++y) {
+            for (std::int64_t x = 0; x < map.scols(); ++x) {
+                if (map[y, x] == kShelter) return {.x = x, .y = y};
+            }
+        }
+        throw std::logic_error("could not found shelter");
+    }();
+
+    constexpr Point kStart{0, 0};
+    constexpr_queue<Point> pending_nodes;
+    std::map<Point, std::size_t> visited;
+    pending_nodes.push(kStart);
+    visited[kStart] = 0;
+    while (!pending_nodes.empty()) {
+        auto current = pending_nodes.front();
+        pending_nodes.pop();
+        auto distance = visited[current];
+        if (current == target) {
+            return visited[current];
+        }
+        for (const auto& next : get_neighbours(current)) {
+            if (visited.contains(next)) continue;
+            visited[next] = distance + 1;
+            pending_nodes.push(next);
         }
     }
-    return distance;
+    return 0;
 }
 
 constexpr auto part1(std::string_view input) noexcept
 {
-    auto maps = parse_input(input);
-    return std::ranges::fold_left(maps | std::views::transform(solve_map_part1), 1, std::multiplies<>{});
+    auto map_sets = parse_input(input);
+    return std::ranges::fold_left(
+        map_sets | std::views::transform([](const auto& map) {
+            return std::ranges::fold_left(
+                split_maps(map) | std::views::transform([](const auto& map) { return solve_map_path(map); }),
+                0,
+                std::plus<>{});
+        }),
+        1,
+        std::multiplies<>{});
 }
 
 constexpr auto part2(std::string_view input) noexcept
