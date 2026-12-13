@@ -8,7 +8,7 @@ template<typename T>
 class constexpr_queue
 {
 public:
-    constexpr auto reserve(std::size_t size) const noexcept { return data_.reserve(size); }
+    constexpr auto reserve(std::size_t size) noexcept { return data_.reserve(size); }
     constexpr auto empty() const noexcept { return data_.empty(); }
     constexpr auto size() const noexcept { return data_.size(); }
     constexpr auto front() -> T&

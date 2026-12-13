@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <limits>
 #include <map>
 #include <ranges>
 #include <string_view>
@@ -9,10 +10,14 @@
 #include "../constexpr_queue.hpp"
 #include "../matrix.hpp"
 
-constexpr char kRobot{'@'};
 constexpr char kWall{'#'};
-constexpr char kPath{'.'};
 constexpr char kShelter{'S'};
+constexpr std::array kDirections{
+    Point{0, -1},
+    Point{0, 1},
+    Point{-1, 0},
+    Point{1, 0},
+};
 
 using MapElem = char;
 using Map = Matrix<MapElem>;
@@ -73,13 +78,6 @@ constexpr auto split_maps(const Map& map) noexcept
 
 constexpr auto solve_map_path(const Map& map) noexcept -> std::int64_t
 {
-    constexpr std::array kDirections{
-        Point{0, -1},
-        Point{0, 1},
-        Point{-1, 0},
-        Point{1, 0},
-    };
-
     auto get_neighbours = [&](const auto& current) {
         return kDirections | std::views::transform([current](auto direction) { return current + direction; }) |
                std::views::filter([&](const auto& point) { return is_point_inside(map, point); }) |
@@ -121,18 +119,143 @@ constexpr auto part1(std::string_view input) noexcept
     auto map_sets = parse_input(input);
     return std::ranges::fold_left(
         map_sets | std::views::transform([](const auto& map) {
-            return std::ranges::fold_left(
-                split_maps(map) | std::views::transform([](const auto& map) { return solve_map_path(map); }),
-                0,
-                std::plus<>{});
+            return std::ranges::fold_left(split_maps(map) | std::views::transform(solve_map_path), 0, std::plus<>{});
         }),
         1,
         std::multiplies<>{});
 }
 
+template<typename T>
+class HeuristicQueue
+{
+public:
+    constexpr auto reserve(std::size_t size) noexcept { return data_.reserve(size); }
+    constexpr auto empty() const noexcept { return data_.empty(); }
+    constexpr auto size() const noexcept { return data_.size(); }
+    constexpr auto front() -> T&
+    {
+        assert(!data_.empty());
+        return data_.front().node;
+    }
+    constexpr void push(T value, std::int64_t cost)
+    {
+        data_.push_back(Data{std::move(value), cost});
+        std::ranges::push_heap(data_, std::greater<>{}, &Data::cost);
+    }
+    constexpr void pop() noexcept
+    {
+        std::ranges::pop_heap(data_, std::greater<>{}, &Data::cost);
+        data_.pop_back();
+    }
+
+private:
+    struct Data
+    {
+        T node;
+        std::int64_t cost{0};
+    };
+    std::vector<Data> data_;
+};
+
+constexpr auto compute_bfs_distances(const Map& map, Point target)
+{
+    Matrix<std::size_t> distances{map.rows, map.cols, std::numeric_limits<std::size_t>::max()};
+
+    auto get_neighbours = [&](const auto& current) {
+        return kDirections | std::views::transform([current](auto direction) { return current + direction; }) |
+               std::views::filter([&](const auto& point) { return is_point_inside(map, point); }) |
+               std::views::filter([&](const auto& point) { return map[point.y, point.x] != kWall; });
+    };
+
+    constexpr_queue<Point> pending;
+    pending.push(target);
+    distances[target.y, target.x] = 0;
+
+    while (!pending.empty()) {
+        auto current = pending.front();
+        pending.pop();
+
+        for (const auto& next : get_neighbours(current)) {
+            if (distances[next.y, next.x] < std::numeric_limits<std::size_t>::max()) continue;
+            distances[next.y, next.x] = distances[current.y, current.x] + 1;
+            pending.push(next);
+        }
+    }
+
+    return distances;
+}
+
+constexpr auto solve_map_part2(const std::vector<Map>& maps) noexcept -> std::int64_t
+{
+    const auto& map = maps.front();
+
+    auto target = [&]() -> Point {
+        for (std::int64_t y = 0; y < map.srows(); ++y) {
+            for (std::int64_t x = 0; x < map.scols(); ++x) {
+                if (map[y, x] == kShelter) return {.x = x, .y = y};
+            }
+        }
+        throw std::logic_error("could not found shelter");
+    }();
+
+    using Node = std::vector<Point>;
+
+    const auto distance_maps =
+        maps | std::views::transform([&](const auto& map) { return compute_bfs_distances(map, target); }) |
+        std::ranges::to<std::vector>();
+    auto compute_heuristic = [&](const Node& points) {
+        return std::ranges::max(std::views::iota(std::size_t{0}, points.size()) | std::views::transform([&](auto i) {
+                                    return distance_maps[i][points[i].y, points[i].x];
+                                }));
+    };
+
+    Node start_set(maps.size());
+    std::ranges::fill(start_set, Point{0, 0});
+
+    Node target_set(maps.size());
+    std::ranges::fill(target_set, target);
+
+    std::vector<Point> next(maps.size());
+
+    std::map<Node, std::size_t> visited_distances;
+    HeuristicQueue<Node> pending_nodes;
+    visited_distances[start_set] = 0;
+    pending_nodes.push(start_set, 0);
+    while (!pending_nodes.empty()) {
+        auto current = pending_nodes.front();
+        pending_nodes.pop();
+        auto distance = visited_distances[current];
+        if (current == target_set) {
+            return visited_distances[current];
+        }
+        for (auto dir : kDirections) {
+            bool valid{false};
+            for (std::size_t i = 0; i < current.size(); ++i) {
+                auto shifted = current[i] + dir;
+                if (is_point_inside(maps[i], shifted) && maps[i][shifted.y, shifted.x] != kWall) {
+                    next[i] = shifted;
+                    valid = true;
+                } else {
+                    next[i] = current[i];
+                }
+            }
+            if (!valid) continue;
+            auto new_distance = distance + 1;
+            if (visited_distances.contains(next) && visited_distances[next] <= new_distance) continue;
+            visited_distances[next] = new_distance;
+            pending_nodes.push(next, new_distance + compute_heuristic(next));
+        }
+    }
+    return 0;
+}
+
 constexpr auto part2(std::string_view input) noexcept
 {
-    return 0;
+    auto map_sets = parse_input(input);
+    return std::ranges::fold_left(
+        map_sets | std::views::transform([](const auto& map) { return solve_map_part2(split_maps(map)); }),
+        1,
+        std::multiplies<>{});
 }
 
 constexpr std::string_view kExample{
@@ -163,6 +286,7 @@ constexpr std::string_view kExample{
     "#########################\n"};
 
 static_assert(part1(kExample) == 48384);
+// static_assert(part2(kExample) == 11424);
 
 int main(int argc, char* argv[])
 {
